@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistem Inventaris Barang - Upload & CRUD</title>
+  <title>Sistem Inventaris - Supabase + Google Drive</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -39,12 +39,12 @@
   </div>
 
   <!-- HALAMAN UTAMA CRUD -->
-  <div id="appSection" class="hidden max-w-5xl mx-auto space-y-6">
+  <div id="appSection" class="hidden max-w-6xl mx-auto space-y-6">
     <!-- Header -->
     <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
         <h1 class="text-2xl font-bold text-slate-900">Sistem Inventaris Barang</h1>
-        <p class="text-sm text-slate-500">Login sebagai: <span id="userEmailDisplay" class="font-medium text-slate-700">-</span></p>
+        <p class="text-sm text-slate-500">Database: Supabase &bull; Storage: Google Drive (<span id="userEmailDisplay" class="font-medium text-slate-700">-</span>)</p>
       </div>
       <div class="flex items-center gap-3">
         <span id="statusKoneksi" class="text-xs font-medium px-3 py-1 rounded-full bg-amber-100 text-amber-700">
@@ -59,13 +59,14 @@
     <!-- Form Tambah / Edit Data -->
     <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
       <h2 id="formTitle" class="text-lg font-semibold mb-4 text-slate-800">Tambah Barang Baru</h2>
-      <form id="barangForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <form id="barangForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <input type="hidden" id="barangId">
         <input type="hidden" id="existingFotoUrl">
+        <input type="hidden" id="existingPdfUrl">
         
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Nama Barang *</label>
-          <input type="text" id="namaBarang" required placeholder="Contoh: Kamera Sony A6400"
+          <input type="text" id="namaBarang" required placeholder="Contoh: Laptop MSI"
             class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
@@ -77,21 +78,27 @@
 
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
-          <input type="text" id="keterangan" placeholder="Opsional (misal: Rak B)"
+          <input type="text" id="keterangan" placeholder="Opsional (misal: Gudang A)"
             class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Foto Barang (Opsional)</label>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Foto Barang (JPG/PNG)</label>
           <input type="file" id="fotoBarang" accept="image/*"
             class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-lg">
         </div>
 
-        <div class="md:col-span-2 lg:col-span-4 flex gap-2 justify-end mt-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Dokumen Lampiran (PDF)</label>
+          <input type="file" id="pdfBarang" accept="application/pdf"
+            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-300 rounded-lg">
+        </div>
+
+        <div class="flex items-end justify-end gap-2">
           <button type="button" id="btnBatal" onclick="resetForm()" class="hidden px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">
             Batal Edit
           </button>
-          <button type="submit" id="btnSimpan" class="px-5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+          <button type="submit" id="btnSimpan" class="w-full md:w-auto px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
             Simpan Data
           </button>
         </div>
@@ -114,13 +121,14 @@
               <th class="py-3 px-4">Foto</th>
               <th class="py-3 px-4">Nama Barang</th>
               <th class="py-3 px-4">Jumlah</th>
+              <th class="py-3 px-4">Dokumen PDF</th>
               <th class="py-3 px-4">Keterangan</th>
               <th class="py-3 px-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody id="tabelBody" class="divide-y divide-slate-200 text-sm">
             <tr>
-              <td colspan="6" class="py-6 text-center text-slate-400">Mengambil data dari Supabase...</td>
+              <td colspan="7" class="py-6 text-center text-slate-400">Mengambil data dari Supabase...</td>
             </tr>
           </tbody>
         </table>
@@ -130,11 +138,11 @@
 
   <script>
     // ==========================================
-    // 1. MASUKKAN KREDENSIAL SUPABASE KAMU DI SINI
+    // 1. MASUKKAN KREDENSIAL KAMU DI SINI
     // ==========================================
     const SUPABASE_URL = 'https://tfuxxizrkyjxnvhzytnt.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_wTi1cD-bdHNyL_d97pkcXg_50wQSbbM';
-    const BUCKET_NAME = 'foto-barang';
+    const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbw-jq2SB1id_7xxt7j7Gdu8qmbBgDYHAu89gzyrKF1ad1oYBw7z8GKrJj5F3dcvKny9/exec';
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -191,7 +199,7 @@
     }
 
     // ==========================================
-    // 3. READ (LOAD DATA)
+    // 3. READ (LOAD DATA INSTAN DARI SUPABASE)
     // ==========================================
     async function loadData() {
       const { data, error } = await db
@@ -202,15 +210,15 @@
       if (error) {
         statusBadge.textContent = 'Akses Ditolak';
         statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-red-100 text-red-700';
-        tabelBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-red-500">Error: ${error.message}</td></tr>`;
+        tabelBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-red-500">Error: ${error.message}</td></tr>`;
         return;
       }
 
-      statusBadge.textContent = 'Terhubung (Authenticated)';
+      statusBadge.textContent = 'Terhubung';
       statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
 
       if (data.length === 0) {
-        tabelBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
+        tabelBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
         return;
       }
 
@@ -221,18 +229,25 @@
              </a>`
           : `<div class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">No Foto</div>`;
 
+        const pdfHtml = item.pdf_url
+          ? `<a href="${item.pdf_url}" target="_blank" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">
+               📄 Lihat PDF
+             </a>`
+          : `<span class="text-xs text-slate-400">-</span>`;
+
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-4 text-slate-500">${index + 1}</td>
             <td class="py-3 px-4">${fotoHtml}</td>
             <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.nama_barang)}</td>
             <td class="py-3 px-4">${item.jumlah}</td>
+            <td class="py-3 px-4">${pdfHtml}</td>
             <td class="py-3 px-4 text-slate-500">${escapeHtml(item.keterangan || '-')}</td>
             <td class="py-3 px-4 text-right space-x-2">
               <button onclick='editData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded font-medium">
                 Edit
               </button>
-              <button onclick='hapusData(${item.id}, ${JSON.stringify(item.foto_url || null)})' class="text-xs px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium">
+              <button onclick='hapusData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium">
                 Hapus
               </button>
             </td>
@@ -242,48 +257,82 @@
     }
 
     // ==========================================
-    // 4. UPLOAD FOTO & CREATE / UPDATE
+    // 4. HELPER UPLOAD GOOGLE DRIVE (VIA GAS)
     // ==========================================
-    async function uploadFoto(file) {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
-
-      const { error: uploadError } = await db.storage
-        .from(BUCKET_NAME)
-        .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = db.storage
-        .from(BUCKET_NAME)
-        .getPublicUrl(fileName);
-
-      return data.publicUrl;
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = (error) => reject(error);
+      });
     }
 
+    async function uploadKeDrive(file, prefix) {
+      if (!file) return null;
+      const base64Data = await fileToBase64(file);
+      const payload = {
+        action: 'upload',
+        fileName: `${prefix}_${Date.now()}_${file.name}`,
+        mimeType: file.type,
+        base64: base64Data
+      };
+
+      const res = await fetch(GAS_UPLOAD_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+
+      const result = await res.json();
+      if (result.status !== 'success') throw new Error(result.message);
+      return result;
+    }
+
+    // Ekstrak File ID dari URL Google Drive untuk keperluan hapus file
+    function extractDriveFileId(url) {
+      if (!url) return null;
+      const matchIdParam = url.match(/[?&]id=([^&]+)/);
+      if (matchIdParam) return matchIdParam[1];
+      const matchPath = url.match(/\/d\/([^/]+)/);
+      if (matchPath) return matchPath[1];
+      return null;
+    }
+
+    // ==========================================
+    // 5. CREATE & UPDATE
+    // ==========================================
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       
       const id = document.getElementById('barangId').value;
-      const fileInput = document.getElementById('fotoBarang');
-      const file = fileInput.files[0];
+      const fileFoto = document.getElementById('fotoBarang').files[0];
+      const filePdf = document.getElementById('pdfBarang').files[0];
+
       let fotoUrl = document.getElementById('existingFotoUrl').value || null;
+      let pdfUrl = document.getElementById('existingPdfUrl').value || null;
 
       const btnSimpan = document.getElementById('btnSimpan');
       btnSimpan.disabled = true;
-      btnSimpan.textContent = file ? 'Mengupload foto...' : 'Menyimpan...';
+      btnSimpan.textContent = (fileFoto || filePdf) ? 'Mengupload ke Drive...' : 'Menyimpan...';
 
       try {
-        // Jika user memilih file foto baru, upload dulu ke Storage
-        if (file) {
-          fotoUrl = await uploadFoto(file);
-        }
+        // Jalankan upload Foto & PDF secara paralel
+        const [resFoto, resPdf] = await Promise.all([
+          uploadKeDrive(fileFoto, 'FOTO'),
+          uploadKeDrive(filePdf, 'DOKUMEN')
+        ]);
+
+        if (resFoto) fotoUrl = resFoto.directImgUrl;
+        if (resPdf) pdfUrl = resPdf.viewUrl;
+
+        btnSimpan.textContent = 'Menyimpan ke Database...';
 
         const payload = {
           nama_barang: document.getElementById('namaBarang').value.trim(),
           jumlah: parseInt(document.getElementById('jumlah').value, 10),
           keterangan: document.getElementById('keterangan').value.trim(),
-          foto_url: fotoUrl
+          foto_url: fotoUrl,
+          pdf_url: pdfUrl
         };
 
         let error;
@@ -310,6 +359,7 @@
     function editData(item) {
       document.getElementById('barangId').value = item.id;
       document.getElementById('existingFotoUrl').value = item.foto_url || '';
+      document.getElementById('existingPdfUrl').value = item.pdf_url || '';
       document.getElementById('namaBarang').value = item.nama_barang;
       document.getElementById('jumlah').value = item.jumlah;
       document.getElementById('keterangan').value = item.keterangan || '';
@@ -324,27 +374,35 @@
       form.reset();
       document.getElementById('barangId').value = '';
       document.getElementById('existingFotoUrl').value = '';
+      document.getElementById('existingPdfUrl').value = '';
       document.getElementById('formTitle').textContent = 'Tambah Barang Baru';
       document.getElementById('btnSimpan').textContent = 'Simpan Data';
       document.getElementById('btnBatal').classList.add('hidden');
     }
 
     // ==========================================
-    // 5. DELETE (DATA + FILE STORAGE)
+    // 6. DELETE (DATABASE + TRASH FILE DI DRIVE)
     // ==========================================
-    async function hapusData(id, fotoUrl) {
-      if (!confirm('Yakin mau hapus barang ini?')) return;
+    async function hapusData(item) {
+      if (!confirm(`Yakin mau hapus "${item.nama_barang}" beserta file lampirannya?`)) return;
 
-      const { error } = await db.from('barang').delete().eq('id', id);
+      const { error } = await db.from('barang').delete().eq('id', item.id);
       if (error) {
         alert('Gagal menghapus: ' + error.message);
         return;
       }
 
-      // Hapus file dari Storage jika barang punya foto
-      if (fotoUrl) {
-        const fileName = fotoUrl.split('/').pop();
-        await db.storage.from(BUCKET_NAME).remove([fileName]);
+      // Kirim perintah hapus file di Google Drive di latar belakang
+      const fileIds = [
+        extractDriveFileId(item.foto_url),
+        extractDriveFileId(item.pdf_url)
+      ].filter(Boolean);
+
+      if (fileIds.length > 0) {
+        fetch(GAS_UPLOAD_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', fileIds })
+        }).catch(err => console.warn('Gagal hapus file Drive:', err));
       }
 
       loadData();
