@@ -3,15 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistem Inventaris Barang - Login & CRUD</title>
+  <title>Sistem Inventaris Barang - Upload & CRUD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8">
 
-  <!-- ========================================== -->
-  <!-- HALAMAN LOGIN (Tampil jika belum login)    -->
-  <!-- ========================================== -->
+  <!-- HALAMAN LOGIN -->
   <div id="loginSection" class="max-w-md mx-auto mt-12 bg-white p-8 rounded-xl shadow-sm border border-slate-200">
     <div class="mb-6 text-center">
       <h1 class="text-2xl font-bold text-slate-900">Login Admin</h1>
@@ -40,10 +38,8 @@
     </form>
   </div>
 
-  <!-- ========================================== -->
-  <!-- HALAMAN UTAMA CRUD (Tersembunyi default)   -->
-  <!-- ========================================== -->
-  <div id="appSection" class="hidden max-w-4xl mx-auto space-y-6">
+  <!-- HALAMAN UTAMA CRUD -->
+  <div id="appSection" class="hidden max-w-5xl mx-auto space-y-6">
     <!-- Header -->
     <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
@@ -63,12 +59,13 @@
     <!-- Form Tambah / Edit Data -->
     <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
       <h2 id="formTitle" class="text-lg font-semibold mb-4 text-slate-800">Tambah Barang Baru</h2>
-      <form id="barangForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <form id="barangForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <input type="hidden" id="barangId">
+        <input type="hidden" id="existingFotoUrl">
         
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Nama Barang *</label>
-          <input type="text" id="namaBarang" required placeholder="Contoh: Laptop MSI"
+          <input type="text" id="namaBarang" required placeholder="Contoh: Kamera Sony A6400"
             class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
@@ -80,11 +77,17 @@
 
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
-          <input type="text" id="keterangan" placeholder="Opsional (misal: Gudang A)"
+          <input type="text" id="keterangan" placeholder="Opsional (misal: Rak B)"
             class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
-        <div class="md:col-span-3 flex gap-2 justify-end mt-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Foto Barang (Opsional)</label>
+          <input type="file" id="fotoBarang" accept="image/*"
+            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-lg">
+        </div>
+
+        <div class="md:col-span-2 lg:col-span-4 flex gap-2 justify-end mt-2">
           <button type="button" id="btnBatal" onclick="resetForm()" class="hidden px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">
             Batal Edit
           </button>
@@ -108,6 +111,7 @@
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <th class="py-3 px-4">No</th>
+              <th class="py-3 px-4">Foto</th>
               <th class="py-3 px-4">Nama Barang</th>
               <th class="py-3 px-4">Jumlah</th>
               <th class="py-3 px-4">Keterangan</th>
@@ -116,7 +120,7 @@
           </thead>
           <tbody id="tabelBody" class="divide-y divide-slate-200 text-sm">
             <tr>
-              <td colspan="5" class="py-6 text-center text-slate-400">Mengambil data dari Supabase...</td>
+              <td colspan="6" class="py-6 text-center text-slate-400">Mengambil data dari Supabase...</td>
             </tr>
           </tbody>
         </table>
@@ -130,6 +134,7 @@
     // ==========================================
     const SUPABASE_URL = 'https://tfuxxizrkyjxnvhzytnt.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_wTi1cD-bdHNyL_d97pkcXg_50wQSbbM';
+    const BUCKET_NAME = 'foto-barang';
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -142,17 +147,15 @@
     const statusBadge = document.getElementById('statusKoneksi');
 
     // ==========================================
-    // 2. AUTHENTICATION (CEK SESI, LOGIN, LOGOUT)
+    // 2. AUTHENTICATION
     // ==========================================
     db.auth.onAuthStateChange((event, session) => {
       if (session) {
-        // User sudah login -> tampilkan aplikasi
         loginSection.classList.add('hidden');
         appSection.classList.remove('hidden');
         document.getElementById('userEmailDisplay').textContent = session.user.email;
         loadData();
       } else {
-        // Belum login / sudah logout -> tampilkan form login
         appSection.classList.add('hidden');
         loginSection.classList.remove('hidden');
       }
@@ -199,7 +202,7 @@
       if (error) {
         statusBadge.textContent = 'Akses Ditolak';
         statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-red-100 text-red-700';
-        tabelBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500">Error: ${error.message}</td></tr>`;
+        tabelBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-red-500">Error: ${error.message}</td></tr>`;
         return;
       }
 
@@ -207,67 +210,106 @@
       statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
 
       if (data.length === 0) {
-        tabelBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
+        tabelBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
         return;
       }
 
-      tabelBody.innerHTML = data.map((item, index) => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 text-slate-500">${index + 1}</td>
-          <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.nama_barang)}</td>
-          <td class="py-3 px-4">${item.jumlah}</td>
-          <td class="py-3 px-4 text-slate-500">${escapeHtml(item.keterangan || '-')}</td>
-          <td class="py-3 px-4 text-right space-x-2">
-            <button onclick='editData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded font-medium">
-              Edit
-            </button>
-            <button onclick="hapusData(${item.id})" class="text-xs px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium">
-              Hapus
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      tabelBody.innerHTML = data.map((item, index) => {
+        const fotoHtml = item.foto_url
+          ? `<a href="${item.foto_url}" target="_blank" title="Klik untuk perbesar">
+               <img src="${item.foto_url}" alt="Foto" class="w-12 h-12 object-cover rounded-lg border border-slate-200 hover:opacity-80">
+             </a>`
+          : `<div class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">No Foto</div>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 text-slate-500">${index + 1}</td>
+            <td class="py-3 px-4">${fotoHtml}</td>
+            <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.nama_barang)}</td>
+            <td class="py-3 px-4">${item.jumlah}</td>
+            <td class="py-3 px-4 text-slate-500">${escapeHtml(item.keterangan || '-')}</td>
+            <td class="py-3 px-4 text-right space-x-2">
+              <button onclick='editData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded font-medium">
+                Edit
+              </button>
+              <button onclick='hapusData(${item.id}, ${JSON.stringify(item.foto_url || null)})' class="text-xs px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // ==========================================
-    // 4. CREATE & UPDATE
+    // 4. UPLOAD FOTO & CREATE / UPDATE
     // ==========================================
+    async function uploadFoto(file) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+
+      const { error: uploadError } = await db.storage
+        .from(BUCKET_NAME)
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = db.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(fileName);
+
+      return data.publicUrl;
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       
       const id = document.getElementById('barangId').value;
-      const payload = {
-        nama_barang: document.getElementById('namaBarang').value.trim(),
-        jumlah: parseInt(document.getElementById('jumlah').value, 10),
-        keterangan: document.getElementById('keterangan').value.trim()
-      };
+      const fileInput = document.getElementById('fotoBarang');
+      const file = fileInput.files[0];
+      let fotoUrl = document.getElementById('existingFotoUrl').value || null;
 
       const btnSimpan = document.getElementById('btnSimpan');
       btnSimpan.disabled = true;
-      btnSimpan.textContent = 'Menyimpan...';
+      btnSimpan.textContent = file ? 'Mengupload foto...' : 'Menyimpan...';
 
-      let error;
-      if (id) {
-        const res = await db.from('barang').update(payload).eq('id', id);
-        error = res.error;
-      } else {
-        const res = await db.from('barang').insert([payload]);
-        error = res.error;
-      }
+      try {
+        // Jika user memilih file foto baru, upload dulu ke Storage
+        if (file) {
+          fotoUrl = await uploadFoto(file);
+        }
 
-      btnSimpan.disabled = false;
-      btnSimpan.textContent = 'Simpan Data';
+        const payload = {
+          nama_barang: document.getElementById('namaBarang').value.trim(),
+          jumlah: parseInt(document.getElementById('jumlah').value, 10),
+          keterangan: document.getElementById('keterangan').value.trim(),
+          foto_url: fotoUrl
+        };
 
-      if (error) {
-        alert('Gagal menyimpan: ' + error.message);
-      } else {
+        let error;
+        if (id) {
+          const res = await db.from('barang').update(payload).eq('id', id);
+          error = res.error;
+        } else {
+          const res = await db.from('barang').insert([payload]);
+          error = res.error;
+        }
+
+        if (error) throw error;
+
         resetForm();
         loadData();
+      } catch (err) {
+        alert('Terjadi kesalahan: ' + err.message);
+      } finally {
+        btnSimpan.disabled = false;
+        btnSimpan.textContent = 'Simpan Data';
       }
     });
 
     function editData(item) {
       document.getElementById('barangId').value = item.id;
+      document.getElementById('existingFotoUrl').value = item.foto_url || '';
       document.getElementById('namaBarang').value = item.nama_barang;
       document.getElementById('jumlah').value = item.jumlah;
       document.getElementById('keterangan').value = item.keterangan || '';
@@ -281,23 +323,31 @@
     function resetForm() {
       form.reset();
       document.getElementById('barangId').value = '';
+      document.getElementById('existingFotoUrl').value = '';
       document.getElementById('formTitle').textContent = 'Tambah Barang Baru';
       document.getElementById('btnSimpan').textContent = 'Simpan Data';
       document.getElementById('btnBatal').classList.add('hidden');
     }
 
     // ==========================================
-    // 5. DELETE
+    // 5. DELETE (DATA + FILE STORAGE)
     // ==========================================
-    async function hapusData(id) {
+    async function hapusData(id, fotoUrl) {
       if (!confirm('Yakin mau hapus barang ini?')) return;
 
       const { error } = await db.from('barang').delete().eq('id', id);
       if (error) {
         alert('Gagal menghapus: ' + error.message);
-      } else {
-        loadData();
+        return;
       }
+
+      // Hapus file dari Storage jika barang punya foto
+      if (fotoUrl) {
+        const fileName = fotoUrl.split('/').pop();
+        await db.storage.from(BUCKET_NAME).remove([fileName]);
+      }
+
+      loadData();
     }
 
     function escapeHtml(text) {
