@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Inventaris Barang - Supabase CRUD</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8">
+
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Sistem Inventaris Barang</h1>
+        <p class="text-sm text-slate-500">Percobaan CRUD Real Database (Supabase)</p>
+      </div>
+      <span id="statusKoneksi" class="text-xs font-medium px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+        Memuat...
+      </span>
+    </div>
+
+    <!-- Form Tambah / Edit Data -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <h2 id="formTitle" class="text-lg font-semibold mb-4 text-slate-800">Tambah Barang Baru</h2>
+      <form id="barangForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <input type="hidden" id="barangId">
+        
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Barang *</label>
+          <input type="text" id="namaBarang" required placeholder="Contoh: Laptop MSI"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Jumlah *</label>
+          <input type="number" id="jumlah" required min="0" value="1"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
+          <input type="text" id="keterangan" placeholder="Opsional (misal: Gudang A)"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="md:col-span-3 flex gap-2 justify-end mt-2">
+          <button type="button" id="btnBatal" onclick="resetForm()" class="hidden px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">
+            Batal Edit
+          </button>
+          <button type="submit" id="btnSimpan" class="px-5 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+            Simpan Data
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Tabel Data -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+        <h2 class="text-lg font-semibold text-slate-800">Daftar Barang</h2>
+        <button onclick="loadData()" class="text-xs text-blue-600 hover:underline font-medium">
+          ↻ Refresh Data
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 px-4">No</th>
+              <th class="py-3 px-4">Nama Barang</th>
+              <th class="py-3 px-4">Jumlah</th>
+              <th class="py-3 px-4">Keterangan</th>
+              <th class="py-3 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelBody" class="divide-y divide-slate-200 text-sm">
+            <tr>
+              <td colspan="5" class="py-6 text-center text-slate-400">Mengambil data dari Supabase...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. MASUKKAN KREDENSIAL SUPABASE KAMU DI SINI
+    // ==========================================
+    const SUPABASE_URL = 'https://tfuxxizrkyjxnvhzytnt.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_wTi1cD-bdHNyL_d97pkcXg_50wQSbbM';
+
+    // Inisialisasi koneksi Supabase
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const form = document.getElementById('barangForm');
+    const tabelBody = document.getElementById('tabelBody');
+    const statusBadge = document.getElementById('statusKoneksi');
+
+    // ==========================================
+    // 2. READ (LOAD DATA DARI SUPABASE)
+    // ==========================================
+    async function loadData() {
+      const { data, error } = await db
+        .from('barang')
+        .select('*')
+        .order('id', { ascending: false });
+
+      if (error) {
+        console.error('Error load data:', error);
+        statusBadge.textContent = 'Gagal Konek';
+        statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-red-100 text-red-700';
+        tabelBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-red-500">Error: ${error.message}</td></tr>`;
+        return;
+      }
+
+      statusBadge.textContent = 'Terhubung ke Supabase';
+      statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
+
+      if (data.length === 0) {
+        tabelBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
+        return;
+      }
+
+      tabelBody.innerHTML = data.map((item, index) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 text-slate-500">${index + 1}</td>
+          <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.nama_barang)}</td>
+          <td class="py-3 px-4">${item.jumlah}</td>
+          <td class="py-3 px-4 text-slate-500">${escapeHtml(item.keterangan || '-')}</td>
+          <td class="py-3 px-4 text-right space-x-2">
+            <button onclick='editData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded font-medium">
+              Edit
+            </button>
+            <button onclick="hapusData(${item.id})" class="text-xs px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium">
+              Hapus
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==========================================
+    // 3. CREATE & UPDATE (TAMBAH / EDIT DATA)
+    // ==========================================
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id = document.getElementById('barangId').value;
+      const payload = {
+        nama_barang: document.getElementById('namaBarang').value.trim(),
+        jumlah: parseInt(document.getElementById('jumlah').value, 10),
+        keterangan: document.getElementById('keterangan').value.trim()
+      };
+
+      const btnSimpan = document.getElementById('btnSimpan');
+      btnSimpan.disabled = true;
+      btnSimpan.textContent = 'Menyimpan...';
+
+      let error;
+      if (id) {
+        // Proses UPDATE
+        const res = await db.from('barang').update(payload).eq('id', id);
+        error = res.error;
+      } else {
+        // Proses CREATE (INSERT)
+        const res = await db.from('barang').insert([payload]);
+        error = res.error;
+      }
+
+      btnSimpan.disabled = false;
+      btnSimpan.textContent = 'Simpan Data';
+
+      if (error) {
+        alert('Gagal menyimpan: ' + error.message);
+      } else {
+        resetForm();
+        loadData();
+      }
+    });
+
+    // Isi form saat tombol Edit diklik
+    function editData(item) {
+      document.getElementById('barangId').value = item.id;
+      document.getElementById('namaBarang').value = item.nama_barang;
+      document.getElementById('jumlah').value = item.jumlah;
+      document.getElementById('keterangan').value = item.keterangan || '';
+      
+      document.getElementById('formTitle').textContent = 'Edit Data Barang';
+      document.getElementById('btnSimpan').textContent = 'Update Data';
+      document.getElementById('btnBatal').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Reset form kembali ke mode Tambah
+    function resetForm() {
+      form.reset();
+      document.getElementById('barangId').value = '';
+      document.getElementById('formTitle').textContent = 'Tambah Barang Baru';
+      document.getElementById('btnSimpan').textContent = 'Simpan Data';
+      document.getElementById('btnBatal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 4. DELETE (HAPUS DATA)
+    // ==========================================
+    async function hapusData(id) {
+      if (!confirm('Yakin mau hapus barang ini?')) return;
+
+      const { error } = await db.from('barang').delete().eq('id', id);
+      if (error) {
+        alert('Gagal menghapus: ' + error.message);
+      } else {
+        loadData();
+      }
+    }
+
+    // Helper keamanan dasar mencegah XSS
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Jalankan loadData pertama kali saat halaman dibuka
+    loadData();
+  </script>
+</body>
+</html>
