@@ -5,34 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistem Inventaris - Supabase + Google Drive</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Token dari DESIGN.md: font system sans, durasi motion 120/180/260ms
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          transitionDuration: { fast: '120ms', normal: '180ms', slow: '260ms' }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Minimalistic selection: inversi editorial */
+    ::selection { background-color: #09090b; color: #fafafa; text-shadow: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+    }
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen p-4 md:p-8">
+<body class="bg-zinc-50 text-zinc-950 min-h-screen p-4 md:p-8 font-sans antialiased">
 
   <!-- HALAMAN LOGIN -->
-  <div id="loginSection" class="max-w-md mx-auto mt-12 bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+  <div id="loginSection" class="max-w-md mx-auto mt-12 bg-white p-8 rounded-lg shadow-sm border border-zinc-200">
     <div class="mb-6 text-center">
-      <h1 class="text-2xl font-bold text-slate-900">Login Admin</h1>
-      <p class="text-sm text-slate-500 mt-1">Masuk untuk mengelola Sistem Inventaris</p>
+      <h1 class="text-2xl font-semibold text-zinc-950">Login Admin</h1>
+      <p class="text-sm text-zinc-600 mt-2">Masuk untuk mengelola Sistem Inventaris</p>
     </div>
 
-    <div id="loginError" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600"></div>
+    <div id="loginError" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"></div>
 
     <form id="loginForm" class="space-y-4">
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Email</label>
+        <label class="block text-xs font-medium text-zinc-700 mb-2">Email</label>
         <input type="email" id="loginEmail" required placeholder="admin@email.com"
-          class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          class="w-full px-3 py-2 bg-white border border-zinc-500 rounded-lg text-sm text-zinc-950 placeholder:text-zinc-500 transition duration-normal focus:outline-none focus:ring-2 focus:ring-zinc-950">
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+        <label class="block text-xs font-medium text-zinc-700 mb-2">Password</label>
         <input type="password" id="loginPassword" required placeholder="••••••••"
-          class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          class="w-full px-3 py-2 bg-white border border-zinc-500 rounded-lg text-sm text-zinc-950 placeholder:text-zinc-500 transition duration-normal focus:outline-none focus:ring-2 focus:ring-zinc-950">
       </div>
 
       <button type="submit" id="btnLogin"
-        class="w-full py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+        class="w-full py-3 text-sm font-medium text-zinc-50 bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-full transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
         Masuk ke Sistem
       </button>
     </form>
@@ -41,64 +62,64 @@
   <!-- HALAMAN UTAMA CRUD -->
   <div id="appSection" class="hidden max-w-6xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div class="bg-white p-6 rounded-lg shadow-sm border border-zinc-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900">Sistem Inventaris Barang</h1>
-        <p class="text-sm text-slate-500">Database: Supabase &bull; Storage: Google Drive (<span id="userEmailDisplay" class="font-medium text-slate-700">-</span>)</p>
+        <h1 class="text-2xl font-semibold text-zinc-950">Sistem Inventaris Barang</h1>
+        <p class="text-sm text-zinc-600">Database: Supabase &bull; Storage: Google Drive (<span id="userEmailDisplay" class="font-medium text-zinc-950">-</span>)</p>
       </div>
       <div class="flex items-center gap-3">
-        <span id="statusKoneksi" class="text-xs font-medium px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+        <span id="statusKoneksi" class="text-xs font-medium px-3 py-1 rounded-full border border-amber-200 bg-amber-50 text-amber-700">
           Memuat...
         </span>
-        <button onclick="logout()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-700 transition">
+        <button onclick="logout()" class="text-xs font-medium px-4 py-2 rounded-full border border-zinc-300 bg-white text-zinc-950 hover:bg-zinc-100 transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
           Logout
         </button>
       </div>
     </div>
 
     <!-- Form Tambah / Edit Data -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-      <h2 id="formTitle" class="text-lg font-semibold mb-4 text-slate-800">Tambah Barang Baru</h2>
+    <div class="bg-white p-6 rounded-lg shadow-sm border border-zinc-200">
+      <h2 id="formTitle" class="text-lg font-semibold mb-4 text-zinc-950">Tambah Barang Baru</h2>
       <form id="barangForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <input type="hidden" id="barangId">
         <input type="hidden" id="existingFotoUrl">
         <input type="hidden" id="existingPdfUrl">
         
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Barang *</label>
+          <label class="block text-xs font-medium text-zinc-700 mb-2">Nama Barang *</label>
           <input type="text" id="namaBarang" required placeholder="Contoh: Laptop MSI"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 bg-white border border-zinc-500 rounded-lg text-sm text-zinc-950 placeholder:text-zinc-500 transition duration-normal focus:outline-none focus:ring-2 focus:ring-zinc-950">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Jumlah *</label>
+          <label class="block text-xs font-medium text-zinc-700 mb-2">Jumlah *</label>
           <input type="number" id="jumlah" required min="0" value="1"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 bg-white border border-zinc-500 rounded-lg text-sm text-zinc-950 transition duration-normal focus:outline-none focus:ring-2 focus:ring-zinc-950">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
+          <label class="block text-xs font-medium text-zinc-700 mb-2">Keterangan</label>
           <input type="text" id="keterangan" placeholder="Opsional (misal: Gudang A)"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            class="w-full px-3 py-2 bg-white border border-zinc-500 rounded-lg text-sm text-zinc-950 placeholder:text-zinc-500 transition duration-normal focus:outline-none focus:ring-2 focus:ring-zinc-950">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Foto Barang (JPG/PNG)</label>
+          <label class="block text-xs font-medium text-zinc-700 mb-2">Foto Barang (JPG/PNG)</label>
           <input type="file" id="fotoBarang" accept="image/*"
-            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-slate-300 rounded-lg">
+            class="w-full p-2 text-xs text-zinc-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-zinc-950 file:text-zinc-50 hover:file:bg-zinc-800 bg-white border border-zinc-500 rounded-lg transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Dokumen Lampiran (PDF)</label>
+          <label class="block text-xs font-medium text-zinc-700 mb-2">Dokumen Lampiran (PDF)</label>
           <input type="file" id="pdfBarang" accept="application/pdf"
-            class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-300 rounded-lg">
+            class="w-full p-2 text-xs text-zinc-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-zinc-950 file:text-zinc-50 hover:file:bg-zinc-800 bg-white border border-zinc-500 rounded-lg transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
         </div>
 
         <div class="flex items-end justify-end gap-2">
-          <button type="button" id="btnBatal" onclick="resetForm()" class="hidden px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">
+          <button type="button" id="btnBatal" onclick="resetForm()" class="hidden px-4 py-2 text-sm font-medium text-zinc-950 bg-white border border-zinc-300 hover:bg-zinc-100 rounded-full transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
             Batal Edit
           </button>
-          <button type="submit" id="btnSimpan" class="w-full md:w-auto px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+          <button type="submit" id="btnSimpan" class="w-full md:w-auto px-6 py-2 text-sm font-medium text-zinc-50 bg-zinc-950 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-full transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
             Simpan Data
           </button>
         </div>
@@ -106,17 +127,17 @@
     </div>
 
     <!-- Tabel Data -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="p-4 border-b border-slate-200 flex justify-between items-center">
-        <h2 class="text-lg font-semibold text-slate-800">Daftar Barang</h2>
-        <button onclick="loadData()" class="text-xs text-blue-600 hover:underline font-medium">
+    <div class="bg-white rounded-lg shadow-sm border border-zinc-200 overflow-hidden">
+      <div class="p-4 border-b border-zinc-200 flex justify-between items-center">
+        <h2 class="text-lg font-semibold text-zinc-950">Daftar Barang</h2>
+        <button onclick="loadData()" class="text-xs font-medium text-zinc-950 underline-offset-4 hover:underline px-2 py-1 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
           ↻ Refresh Data
         </button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+            <tr class="bg-zinc-50 border-b border-zinc-200 text-xs font-medium text-zinc-600">
               <th class="py-3 px-4">No</th>
               <th class="py-3 px-4">Foto</th>
               <th class="py-3 px-4">Nama Barang</th>
@@ -126,9 +147,9 @@
               <th class="py-3 px-4 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody id="tabelBody" class="divide-y divide-slate-200 text-sm">
+          <tbody id="tabelBody" class="divide-y divide-zinc-200 text-sm text-zinc-800">
             <tr>
-              <td colspan="7" class="py-6 text-center text-slate-400">Mengambil data dari Supabase...</td>
+              <td colspan="7" class="py-6 text-center text-zinc-600">Mengambil data dari Supabase...</td>
             </tr>
           </tbody>
         </table>
@@ -209,45 +230,45 @@
 
       if (error) {
         statusBadge.textContent = 'Akses Ditolak';
-        statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-red-100 text-red-700';
-        tabelBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-red-500">Error: ${error.message}</td></tr>`;
+        statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full border border-red-200 bg-red-50 text-red-700';
+        tabelBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-red-700">Error: ${error.message}</td></tr>`;
         return;
       }
 
       statusBadge.textContent = 'Terhubung';
-      statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
+      statusBadge.className = 'text-xs font-medium px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700';
 
       if (data.length === 0) {
-        tabelBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
+        tabelBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-zinc-600">Belum ada data barang. Silakan tambah di atas!</td></tr>`;
         return;
       }
 
       tabelBody.innerHTML = data.map((item, index) => {
         const fotoHtml = item.foto_url
-          ? `<a href="${item.foto_url}" target="_blank" title="Klik untuk perbesar">
-               <img src="${item.foto_url}" alt="Foto" class="w-12 h-12 object-cover rounded-lg border border-slate-200 hover:opacity-80">
+          ? `<a href="${item.foto_url}" target="_blank" title="Klik untuk perbesar" class="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
+               <img src="${item.foto_url}" alt="Foto" class="w-12 h-12 object-cover rounded-lg border border-zinc-200 hover:opacity-80 transition duration-normal">
              </a>`
-          : `<div class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">No Foto</div>`;
+          : `<div class="w-12 h-12 rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-xs text-zinc-600">No Foto</div>`;
 
         const pdfHtml = item.pdf_url
-          ? `<a href="${item.pdf_url}" target="_blank" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">
+          ? `<a href="${item.pdf_url}" target="_blank" class="inline-flex items-center gap-1 text-xs font-medium px-3 py-1 rounded-full bg-zinc-100 text-zinc-950 hover:bg-zinc-200 border border-zinc-200 transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
                📄 Lihat PDF
              </a>`
-          : `<span class="text-xs text-slate-400">-</span>`;
+          : `<span class="text-xs text-zinc-600">-</span>`;
 
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 text-slate-500">${index + 1}</td>
+          <tr class="hover:bg-zinc-50 transition duration-normal">
+            <td class="py-3 px-4 text-zinc-600">${index + 1}</td>
             <td class="py-3 px-4">${fotoHtml}</td>
-            <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.nama_barang)}</td>
-            <td class="py-3 px-4">${item.jumlah}</td>
+            <td class="py-3 px-4 font-medium text-zinc-950">${escapeHtml(item.nama_barang)}</td>
+            <td class="py-3 px-4 text-zinc-800">${item.jumlah}</td>
             <td class="py-3 px-4">${pdfHtml}</td>
-            <td class="py-3 px-4 text-slate-500">${escapeHtml(item.keterangan || '-')}</td>
+            <td class="py-3 px-4 text-zinc-600">${escapeHtml(item.keterangan || '-')}</td>
             <td class="py-3 px-4 text-right space-x-2">
-              <button onclick='editData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded font-medium">
+              <button onclick='editData(${JSON.stringify(item)})' class="text-xs font-medium px-3 py-1 rounded-full border border-zinc-300 bg-white text-zinc-950 hover:bg-zinc-100 transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950">
                 Edit
               </button>
-              <button onclick='hapusData(${JSON.stringify(item)})' class="text-xs px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium">
+              <button onclick='hapusData(${JSON.stringify(item)})' class="text-xs font-medium px-3 py-1 rounded-full border border-red-200 bg-white text-red-700 hover:bg-red-50 transition duration-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
                 Hapus
               </button>
             </td>
